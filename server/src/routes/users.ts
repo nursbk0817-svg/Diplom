@@ -17,10 +17,10 @@ usersRouter.get('/', allowRoles('admin', 'teacher'), async (req, res, next) => {
     const role = req.query.role;
     if (req.user!.role === 'teacher' && role !== 'student') return res.status(403).json({ error: 'Мұғалім тек өз студенттерін көре алады.' });
     const params: unknown[] = [];
-    let sql = 'SELECT id, role, full_name AS "fullName", email, iin, student_number AS "studentNumber", is_active AS "isActive", created_at AS "createdAt" FROM users';
+    let sql = 'SELECT id, role, full_name AS "fullName", email, iin, student_number AS "studentNumber", is_active AS "isActive", can_manage_tests AS "canManageTests", avatar_data_url AS "avatarDataUrl", created_at AS "createdAt" FROM users';
     if (role === 'teacher' || role === 'student') { sql += ' WHERE role=$1'; params.push(role); }
     if (req.user!.role === 'teacher') {
-      sql = `SELECT DISTINCT u.id, u.role, u.full_name AS "fullName", u.email, u.iin, u.student_number AS "studentNumber", u.is_active AS "isActive", u.created_at AS "createdAt" FROM users u JOIN group_members gm ON gm.student_id=u.id JOIN group_subjects gs ON gs.group_id=gm.group_id WHERE u.role='student' AND gs.teacher_id=$1`;
+      sql = `SELECT DISTINCT u.id, u.role, u.full_name AS "fullName", u.email, u.iin, u.student_number AS "studentNumber", u.is_active AS "isActive", u.can_manage_tests AS "canManageTests", u.avatar_data_url AS "avatarDataUrl", u.created_at AS "createdAt" FROM users u JOIN group_members gm ON gm.student_id=u.id JOIN group_subjects gs ON gs.group_id=gm.group_id WHERE u.role='student' AND gs.teacher_id=$1`;
       params.splice(0, params.length, req.user!.id);
     }
     sql += ' ORDER BY "fullName"';
@@ -46,10 +46,14 @@ usersRouter.post('/', allowRoles('admin'), async (req, res, next) => {
 
 usersRouter.patch('/:id/access', allowRoles('admin'), async (req, res, next) => {
   try {
-    const parsed = z.object({ isActive: z.boolean() }).safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: 'isActive міндетті.' });
-    const { rows } = await pool.query('UPDATE users SET is_active=$1, updated_at=now() WHERE id=$2 RETURNING id,role,full_name AS "fullName",email,is_active AS "isActive"', [parsed.data.isActive, req.params.id]);
-    if (!rows[0]) return res.status(404).json({ error: 'Қолданушы табылмады.' });
+    const parsed = z.object({ isActive: z.boolean().optional(), canManageTests: z.boolean().optional() }).refine(value=>value.isActive!==undefined||value.canManageTests!==undefined).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Өзгертілетін қолжетімділікті таңдаңыз.' });
+    const current=await pool.query('SELECT role,is_active AS "isActive",can_manage_tests AS "canManageTests" FROM users WHERE id=$1',[req.params.id]);
+    if(!current.rows[0])return res.status(404).json({error:'Қолданушы табылмады.'});
+    if(parsed.data.canManageTests!==undefined&&current.rows[0].role!=='teacher')return res.status(400).json({error:'Тест құқығын тек мұғалімге беруге болады.'});
+    const isActive=parsed.data.isActive??current.rows[0].isActive;
+    const canManageTests=parsed.data.canManageTests??current.rows[0].canManageTests;
+    const { rows } = await pool.query('UPDATE users SET is_active=$1,can_manage_tests=$2,updated_at=now() WHERE id=$3 RETURNING id,role,full_name AS "fullName",email,is_active AS "isActive",can_manage_tests AS "canManageTests"', [isActive,canManageTests,req.params.id]);
     res.json({ user: rows[0] });
   } catch (error) { next(error); }
 });

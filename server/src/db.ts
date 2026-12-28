@@ -16,6 +16,8 @@ const schemaPath = fileURLToPath(new URL('../../database/schema.sql', import.met
 db.exec(readFileSync(schemaPath, 'utf8'));
 const userColumns = db.prepare('PRAGMA table_info(users)').all() as Array<{name:string}>;
 if (!userColumns.some(column => column.name === 'iin')) db.exec('ALTER TABLE users ADD COLUMN iin TEXT');
+if (!userColumns.some(column => column.name === 'can_manage_tests')) db.exec('ALTER TABLE users ADD COLUMN can_manage_tests INTEGER NOT NULL DEFAULT 0');
+if (!userColumns.some(column => column.name === 'avatar_data_url')) db.exec('ALTER TABLE users ADD COLUMN avatar_data_url TEXT');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_iin_unique ON users(iin) WHERE iin IS NOT NULL');
 
 function normalize(value: unknown): SQLInputValue {
@@ -53,7 +55,7 @@ function execute<T = any>(sql: string, params: Params = []): QueryResult<T> {
 }
 function normalizeRow<T>(row: T): T {
   if (!row || typeof row !== 'object') return row;
-  const booleanColumns = new Set(['is_active','is_correct','teacher_review_required','retry_allowed','is_false_positive','isActive','isCorrect','reviewRequired','retryAllowed','isFalsePositive']);
+  const booleanColumns = new Set(['is_active','can_manage_tests','is_correct','teacher_review_required','retry_allowed','is_false_positive','isActive','canManageTests','isCorrect','reviewRequired','retryAllowed','isFalsePositive']);
   const normalized = { ...(row as Record<string, unknown>) };
   for (const key of booleanColumns) if (key in normalized && typeof normalized[key] === 'number') normalized[key] = normalized[key] === 1;
   for (const key of ['details']) if (typeof normalized[key] === 'string') { try { normalized[key] = JSON.parse(normalized[key] as string); } catch {} }

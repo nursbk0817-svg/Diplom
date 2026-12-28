@@ -1,4 +1,5 @@
 import './env.js';
+import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import bcrypt from 'bcryptjs';
@@ -45,13 +46,19 @@ async function run() {
   for (let groupIndex=0;groupIndex<groupNames.length;groupIndex++) {
     for (let n=0;n<20;n++) {
       serial++;
-      const iin = `${String(serial).padStart(2,'0')}00${String((serial%28)+1).padStart(2,'0')}${String(serial).padStart(6,'0')}`;
-      const fullName = `${firstNames[(n+groupIndex*6)%firstNames.length]} ${surnames[groupIndex][n]}`;
+      const isMale=n<12;
+      const year=2005+(serial%3),month=(serial*7)%12+1,day=(serial*11)%28+1;
+      const suffix=String(parseInt(createHash('sha256').update(`qamqor-demo-${serial}`).digest('hex').slice(0,8),16)%100000).padStart(5,'0');
+      const iin = `${String(year).slice(-2)}${String(month).padStart(2,'0')}${String(day).padStart(2,'0')}${isMale?'5':'6'}${suffix}`;
+      const fullName = isMale?`${firstNames[n]} ${surnames[groupIndex===1?2:0][n]}`:`${firstNames[n]} ${surnames[1][n]}`;
       const password = `${iin.slice(0,5)}cba`;
       const hash = await bcrypt.hash(password,10);
       const email = `student.${iin}@qamqor.local`;
-      await pool.query(`INSERT INTO users(role,full_name,email,iin,password_hash,student_number) VALUES('student',$1,$2,$3,$4,$5) ON CONFLICT DO UPDATE SET full_name=excluded.full_name,email=excluded.email,iin=excluded.iin,password_hash=excluded.password_hash,student_number=excluded.student_number,is_active=1`,[fullName,email,iin,hash,`D-${String(serial).padStart(3,'0')}`]);
-      const student = (await pool.query('SELECT id FROM users WHERE iin=$1',[iin])).rows[0];
+      const studentNumber=`D-${String(serial).padStart(3,'0')}`;
+      const existing=(await pool.query("SELECT id FROM users WHERE student_number=$1 AND role='student' AND email LIKE 'student.%@qamqor.local'",[studentNumber])).rows[0];
+      const student=existing
+        ? (await pool.query('UPDATE users SET full_name=$1,email=$2,iin=$3,password_hash=$4,is_active=1 WHERE id=$5 RETURNING id',[fullName,email,iin,hash,existing.id])).rows[0]
+        : (await pool.query("INSERT INTO users(role,full_name,email,iin,password_hash,student_number) VALUES('student',$1,$2,$3,$4,$5) RETURNING id",[fullName,email,iin,hash,studentNumber])).rows[0];
       await pool.query('INSERT INTO group_members(group_id,student_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[groupIds[groupIndex],student.id]);
       csv.push(`student,${groupNames[groupIndex]},${fullName},${iin},${password},Тек демо ИИН; алғашқы 5 сан + cba`);
     }

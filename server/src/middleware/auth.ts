@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 
 export type Role = 'admin' | 'teacher' | 'student';
-export interface AuthUser { id: string; role: Role; fullName: string; email: string; faceVerified?: boolean }
+export interface AuthUser { id: string; role: Role; fullName: string; email: string; canManageTests?: boolean; faceVerified?: boolean }
 declare global { namespace Express { interface Request { user?: AuthUser } } }
 
 export function authenticate(req: Request, res: Response, next: NextFunction) {
@@ -10,7 +10,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
   if (!token) return res.status(401).json({ error: 'Жүйеге кіріңіз.' });
   try {
     const data = jwt.verify(token, process.env.JWT_SECRET!) as AuthUser;
-    req.user = { id: data.id, role: data.role, fullName: data.fullName, email: data.email, faceVerified: data.faceVerified === true };
+    req.user = { id: data.id, role: data.role, fullName: data.fullName, email: data.email, canManageTests: data.canManageTests === true, faceVerified: data.faceVerified === true };
     next();
   } catch { return res.status(401).json({ error: 'Сессия мерзімі аяқталды.' }); }
 }
