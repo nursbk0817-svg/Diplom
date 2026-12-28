@@ -4,6 +4,7 @@ server/dist/
 data/
 server/uploads/
 demo-credentials.csv
+student-demo-credentials.csv
 .env
 .vite/
 
