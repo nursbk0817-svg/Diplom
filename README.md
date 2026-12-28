@@ -69,12 +69,12 @@ Face ID, TensorFlow.js және MediaPipe модельдері браузерг�
 
 ## Интернетке жариялау
 
-`render.yaml` Render-ге бір веб-қызмет, SQLite дерегін сақтайтын диск және өндірістік айнымалыларды баптайды. Жариялау үшін жоба кодын GitHub-тағы жеке репозиторийге жүктеп, Render-де **New → Blueprint** арқылы сол репозиторийді таңдаңыз. Render берген `JWT_SECRET`, `BIOMETRIC_KEY` және Gemini кілтін Render Environment ішінде енгізіңіз. Кілттерді GitHub-қа немесе чатқа салмаңыз.
+`render.yaml` Render-ге бір тегін веб-қызмет пен өндірістік айнымалыларды баптайды. Кодты GitHub репозиторийіне жіберіп, Render-де **New → Blueprint** арқылы осы репозиторийді таңдаңыз. Render сұраған `JWT_SECRET`, `BIOMETRIC_KEY`, `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_EMAIL` және `ADMIN_BOOTSTRAP_PASSWORD` мәндерін тек Render Environment ішіне енгізіңіз. Құпияларды GitHub-қа немесе чатқа салмаңыз.
 
-`BIOMETRIC_KEY` үшін PowerShell-де мына команданы орындап, шыққан мәнді Render Environment-ке қойыңыз:
+`BIOMETRIC_KEY` үшін PowerShell-де орындап, шыққан мәнді Render Environment-ке қойыңыз:
 
 ```powershell
 node -p "require('crypto').randomBytes(32).toString('base64')"
 ```
 
-SQLite үшін Render-дегі тұрақты диск қажет; Render құжаттамасы бойынша тұрақты дисктер ақылы веб-қызметке тіркеледі. Осы себептен нақты жариялау мен төлем жоспарын аккаунтта растау керек. API мен интерфейс жарияланған бір доменнен қызмет етеді.
+Тегін Render сервисінің SQLite файлы тұрақты дискіде сақталмайды. Сервис қайта жүктелсе не ұйқыдан оянса, дерекқор қайта жасалып, Render Environment-тегі әкімші мәндерімен алғашқы әкімші қайта құрылады; басқа енгізілген деректер сақталмай қалуы мүмкін. Gemini кілті кейін Render Environment-ке қосылады; кілт жоқ кезде сайт пен сервер бәрібір ашылады, тек AI сұрақ құрастыру қолжетімсіз болады.
