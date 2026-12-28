@@ -1,5 +1,4 @@
 import './env.js';
-import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import bcrypt from 'bcryptjs';
@@ -12,15 +11,17 @@ const surnames = [
   ['Оразова','Жүнісова','Сағындықова','Тұрсынова','Ерболатова','Мұстафина','Қасенова','Әлімжанова','Жақсылықова','Баймұратова','Серікбаева','Айтжанова','Нұртаева','Қожахметова','Смайылова','Молдабекова','Тілеубергенова','Мырзахметова','Әбілова','Қалиева'],
   ['Бекмұратов','Сейдахметов','Қалдаров','Жолдасов','Кенжебаев','Рахымов','Сұлтанов','Тоқтаров','Маханов','Еркінов','Тұрғанбаев','Құрманов','Байзақов','Ыбыраев','Жанұзақов','Шәріпов','Садықов','Кәрімов','Медеуов','Қабылов'],
 ];
-const teacherNames = ['Нұрлан Әбдірахманов','Айгүл Сәрсенова','Данияр Қасымов','Мадина Төлегенова'];
-const teacherEmails = ['teacher1@qamqor.local','teacher2@qamqor.local','teacher3@qamqor.local','teacher4@qamqor.local'];
+const teacherNames = ['Нұрлан Әбдірахманов','Айгүл Сәрсенова','Данияр Қасымов','Мадина Төлегенова','Ерлан Омаров'];
+const teacherEmails = ['teacher1@qamqor.local','teacher2@qamqor.local','teacher3@qamqor.local','teacher4@qamqor.local','teacher5@qamqor.local'];
+const teacherPassword = process.env.DEMO_TEACHER_PASSWORD ?? '';
 const subjects = [['Қазақ тілі','KAZ101'],['Математика','MAT101'],['Информатика','INF101'],['Қазақстан тарихы','HIS101']];
 const csv: string[] = ['role,group,fullName,login,password,note'];
 
 async function run() {
+  if (teacherPassword.trim().length < 12) throw new Error('Render Environment ішінде DEMO_TEACHER_PASSWORD мәнін кемінде 12 таңбамен орнатыңыз.');
   const teachers: string[] = [];
   for (let i=0;i<teacherNames.length;i++) {
-    const password = randomBytes(15).toString('base64url');
+    const password = teacherPassword;
     const hash = await bcrypt.hash(password,12);
     await pool.query(`INSERT INTO users(role,full_name,email,password_hash) VALUES('teacher',$1,$2,$3) ON CONFLICT(email) DO UPDATE SET full_name=excluded.full_name,password_hash=excluded.password_hash,is_active=1`,[teacherNames[i],teacherEmails[i],hash]);
     const row = (await pool.query('SELECT id FROM users WHERE email=$1',[teacherEmails[i]])).rows[0];
