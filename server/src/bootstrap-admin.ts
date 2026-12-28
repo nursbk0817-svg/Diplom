@@ -16,7 +16,9 @@ try{
   const existing=await pool.query('SELECT id,role FROM users WHERE email=$1',[email]);
   if(existing.rows[0]){
     if(existing.rows[0].role!=='admin')throw new Error('ADMIN_BOOTSTRAP_EMAIL бұл email-ді басқа рөл қолданады.');
-    console.log('Алғашқы әкімші бұрыннан бар.');
+    const hash=await bcrypt.hash(password,12);
+    await pool.query('UPDATE users SET full_name=$1,password_hash=$2,is_active=1 WHERE id=$3',[name,hash,existing.rows[0].id]);
+    console.log('Әкімші Render Environment мәндерімен жаңартылды.');
   }else{
     const hash=await bcrypt.hash(password,12);
     await pool.query("INSERT INTO users(role,full_name,email,password_hash) VALUES('admin',$1,$2,$3)",[name,email,hash]);
