@@ -1,0 +1,14 @@
+{
+  "name": "faceid-proctoring-diploma",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,cyan \"pnpm dev:server\" \"pnpm dev:client\"",
+    "dev:server": "pnpm --filter faceid-proctoring-api dev",
+    "dev:client": "pnpm --filter faceid-proctoring-client dev",
+    "build": "pnpm --filter faceid-proctoring-api build && pnpm --filter faceid-proctoring-client build",
+    "check": "pnpm run build",
+    "seed:admin": "pnpm --filter faceid-proctoring-api seed:admin",
+    "seed:demo": "pnpm --filter faceid-proctoring-api seed:demo"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" }
+}
