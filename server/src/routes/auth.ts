@@ -30,7 +30,13 @@ authRouter.post('/login', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-authRouter.get('/me', authenticate, (req, res) => res.json({ user: req.user }));
+authRouter.get('/me', authenticate, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query('SELECT id,role,full_name AS "fullName",email,iin,can_manage_tests AS "canManageTests",avatar_data_url AS "avatarDataUrl" FROM users WHERE id=$1 AND is_active=1', [req.user!.id]);
+    if (!rows[0]) return res.status(401).json({ error: 'Белсенді қолданушы табылмады. Қайта кіріңіз.' });
+    res.json({ user: rows[0] });
+  } catch (error) { next(error); }
+});
 authRouter.post('/logout', authenticate, (_req, res) => res.status(204).end());
 
 authRouter.patch('/profile', authenticate, async (req, res, next) => {
