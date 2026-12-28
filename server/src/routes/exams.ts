@@ -16,7 +16,7 @@ async function generateQuestions(topic:string,count:number,difficulty:string){
   if((useGemini&&!geminiKey)||(!useGemini&&!openaiKey))throw Object.assign(new Error('AI сұрақтарын жасау үшін .env файлына GEMINI_API_KEY енгізіңіз (немесе OPENAI_API_KEY). Кілт болмаса сервер бәрібір іске қосылады.'),{status:503});
   const system='Сен қазақ тіліндегі білім тестін құрастырушысың. Тек JSON объект бер: {"questions":[{"prompt":"...","options":["...","...","...","..."],"correctIndex":0}]}. Әр сұрақта дәл төрт мазмұнды жауап және бір ғана дұрыс жауап болсын. Түсініксіз/қос мағыналы нұсқа жазба.';
   const user=`Тақырып: ${topic}\nСұрақ саны: ${count}\nҚиындық: ${difficulty}\nСұрақтар қазақ тілінде.`;
-  let response:Response;
+  let response:globalThis.Response;
   if(useGemini){
     const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
     response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':geminiKey!,'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:0.3,responseMimeType:'application/json',maxOutputTokens:8192}})});
